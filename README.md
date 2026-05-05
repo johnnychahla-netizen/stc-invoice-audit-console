@@ -2,7 +2,7 @@
 
 Professional invoice review and approval console for Saudi Telecom Company auditors to review, correct, and approve/reject AI-extracted telecom invoices with bilingual support, PDF comparison, and integrated Action Center task completion.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/johnnychahla-netizen/stc-invoice-audit-console)
 
 ## Overview
 
@@ -160,7 +160,7 @@ The project follows strict TypeScript and React best practices:
 
 ### Cloudflare Pages
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/johnnychahla-netizen/stc-invoice-audit-console)
 
 #### Manual Deployment
 
