@@ -45,8 +45,8 @@ export function formatAmount(value: number | null | undefined, locale: Locale, c
 }
 export function parseDate(value: string | null | undefined): string | null {
   if (!value || value.trim() === '') return null;
-  const clean = toWestern(value).replace(/[^0-9\/\-]/g, '');
-  const parts = clean.split(/[\/\-]/);
+  const clean = toWestern(value).replace(/[^0-9/-]/g, '');
+  const parts = clean.split(/[/-]/);
   if (parts.length !== 3) return null;
   let year: string, month: string, day: string;
   if (parts[0].length === 4) {

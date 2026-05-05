@@ -11,14 +11,14 @@ interface DiscountsTabProps {
 }
 export function DiscountsTab({ invoice, tables, rows }: DiscountsTabProps) {
   const locale = invoice.Locale;
-  const discountsTable = tables.find(t => t.TableName === 'Discounts');
+  const discountsTable = useMemo(() => tables.find(t => t.TableName === 'Discounts'), [tables]);
   const editedRows = useEditingStore(s => s.editedRows);
   const setEditedRow = useEditingStore(s => s.setEditedRow);
   const { logEvent } = useAuditLog();
-  if (!discountsTable) {
-    return <div className="text-sm text-gray-500">No discounts data available</div>;
-  }
-  const tableRows = rows[discountsTable.id] || [];
+  const tableRows = useMemo(() => {
+    if (!discountsTable) return [];
+    return rows[discountsTable.id] || [];
+  }, [discountsTable, rows]);
   const computedTotal = useMemo(() => {
     return tableRows.reduce((sum, row) => {
       const edited = editedRows[row.id];
@@ -26,7 +26,6 @@ export function DiscountsTab({ invoice, tables, rows }: DiscountsTabProps) {
       return sum + amount;
     }, 0);
   }, [tableRows, editedRows]);
-  const totalMismatch = Math.abs(computedTotal - discountsTable.ExtractedTotal) > 0.01;
   const handleAmountChange = (row: Telco_ExtractedRow, newValue: number | null) => {
     if (newValue === null) return;
     const oldValue = editedRows[row.id]?.Amount ?? row.Amount;
@@ -40,6 +39,10 @@ export function DiscountsTab({ invoice, tables, rows }: DiscountsTabProps) {
       NewValue: newValue.toFixed(2),
     });
   };
+  if (!discountsTable) {
+    return <div className="text-sm text-gray-500">No discounts data available</div>;
+  }
+  const totalMismatch = Math.abs(computedTotal - discountsTable.ExtractedTotal) > 0.01;
   return (
     <div className="space-y-4">
       {totalMismatch && (

@@ -11,14 +11,14 @@ interface MonthlyChargesTabProps {
 }
 export function MonthlyChargesTab({ invoice, tables, rows }: MonthlyChargesTabProps) {
   const locale = invoice.Locale;
-  const monthlyTable = tables.find(t => t.TableName === 'Monthly Charges');
+  const monthlyTable = useMemo(() => tables.find(t => t.TableName === 'Monthly Charges'), [tables]);
   const editedRows = useEditingStore(s => s.editedRows);
   const setEditedRow = useEditingStore(s => s.setEditedRow);
   const { logEvent } = useAuditLog();
-  if (!monthlyTable) {
-    return <div className="text-sm text-gray-500">No monthly charges data available</div>;
-  }
-  const tableRows = rows[monthlyTable.id] || [];
+  const tableRows = useMemo(() => {
+    if (!monthlyTable) return [];
+    return rows[monthlyTable.id] || [];
+  }, [monthlyTable, rows]);
   const computedTotal = useMemo(() => {
     return tableRows.reduce((sum, row) => {
       const edited = editedRows[row.id];
@@ -26,7 +26,6 @@ export function MonthlyChargesTab({ invoice, tables, rows }: MonthlyChargesTabPr
       return sum + amount;
     }, 0);
   }, [tableRows, editedRows]);
-  const totalMismatch = Math.abs(computedTotal - monthlyTable.ExtractedTotal) > 0.01;
   const handleAmountChange = (row: Telco_ExtractedRow, newValue: number | null) => {
     if (newValue === null) return;
     const oldValue = editedRows[row.id]?.Amount ?? row.Amount;
@@ -40,6 +39,10 @@ export function MonthlyChargesTab({ invoice, tables, rows }: MonthlyChargesTabPr
       NewValue: newValue.toFixed(2),
     });
   };
+  if (!monthlyTable) {
+    return <div className="text-sm text-gray-500">No monthly charges data available</div>;
+  }
+  const totalMismatch = Math.abs(computedTotal - monthlyTable.ExtractedTotal) > 0.01;
   return (
     <div className="space-y-4">
       <div className="bg-green-50 border border-green-200 rounded-lg p-4">

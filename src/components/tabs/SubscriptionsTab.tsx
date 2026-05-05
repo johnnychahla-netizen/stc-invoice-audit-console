@@ -11,14 +11,14 @@ interface SubscriptionsTabProps {
 }
 export function SubscriptionsTab({ invoice, tables, rows }: SubscriptionsTabProps) {
   const locale = invoice.Locale;
-  const subsTable = tables.find(t => t.TableName === 'Subscriptions and Purchases');
+  const subsTable = useMemo(() => tables.find(t => t.TableName === 'Subscriptions and Purchases'), [tables]);
   const editedRows = useEditingStore(s => s.editedRows);
   const setEditedRow = useEditingStore(s => s.setEditedRow);
   const { logEvent } = useAuditLog();
-  if (!subsTable) {
-    return <div className="text-sm text-gray-500">No subscriptions data available</div>;
-  }
-  const tableRows = rows[subsTable.id] || [];
+  const tableRows = useMemo(() => {
+    if (!subsTable) return [];
+    return rows[subsTable.id] || [];
+  }, [subsTable, rows]);
   const computedTotal = useMemo(() => {
     return tableRows.reduce((sum, row) => {
       const edited = editedRows[row.id];
@@ -26,7 +26,6 @@ export function SubscriptionsTab({ invoice, tables, rows }: SubscriptionsTabProp
       return sum + amount;
     }, 0);
   }, [tableRows, editedRows]);
-  const totalMismatch = Math.abs(computedTotal - subsTable.ExtractedTotal) > 0.01;
   const handleAmountChange = (row: Telco_ExtractedRow, newValue: number | null) => {
     if (newValue === null) return;
     const oldValue = editedRows[row.id]?.Amount ?? row.Amount;
@@ -40,6 +39,10 @@ export function SubscriptionsTab({ invoice, tables, rows }: SubscriptionsTabProp
       NewValue: newValue.toFixed(2),
     });
   };
+  if (!subsTable) {
+    return <div className="text-sm text-gray-500">No subscriptions data available</div>;
+  }
+  const totalMismatch = Math.abs(computedTotal - subsTable.ExtractedTotal) > 0.01;
   return (
     <div className="space-y-4">
       {totalMismatch && (

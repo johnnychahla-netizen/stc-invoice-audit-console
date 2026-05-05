@@ -183,162 +183,160 @@ export function DetailPage() {
     <div className="min-h-screen bg-[#F8F9FB]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 md:py-10 lg:py-12 space-y-6">
-        
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-semibold text-gray-900">Invoice {invoice.InvoiceSerial}</h1>
-                <StatusBadge status={invoice.Status} />
-                {isEmbedded && (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200">
-                    Action Center
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
-                <span>{selectLocalizedField(invoice, 'CustomerName', 'CustomerNameAr', invoice.Locale)}</span>
-                <span>•</span>
-                <span>Account {invoice.AccountNumber}</span>
-                <span>•</span>
-                <span>Service {invoice.ServiceNumber}</span>
-                <span>•</span>
-                <span>{invoice.PlanName}</span>
-                <span>•</span>
-                <span>Processed by {invoice.AgentVersion}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-5 gap-4">
-          <KpiCard
-            label="Gross Total"
-            value={formatAmount(invoice.CurrentCharges, invoice.Locale, invoice.CurrencyCode)}
-            sublabel={`${invoice.CurrencyCode} • current bill incl. VAT`}
-          />
-          <KpiCard
-            label="Amount Due"
-            value={formatAmount(invoice.TotalAmountDue, invoice.Locale, invoice.CurrencyCode)}
-            sublabel={`Pay before ${formatDate(invoice.DueDate, invoice.Locale)}`}
-            variant="primary"
-          />
-          <KpiCard
-            label="Previous Balance"
-            value={formatAmount(invoice.PreviousBalance, invoice.Locale, invoice.CurrencyCode)}
-            sublabel="Carried from last bill"
-          />
-          <KpiCard
-            label="Billing Period"
-            value={`${formatDate(invoice.BillingPeriodFrom, invoice.Locale)} → ${formatDate(invoice.BillingPeriodTo, invoice.Locale)}`}
-            sublabel={`Issued ${formatDate(invoice.InvoiceDate, invoice.Locale)}`}
-          />
-          <KpiCard
-            label="Validation Summary"
-            value={validationIssues.length > 0 ? `${validationIssues.length} issue${validationIssues.length > 1 ? 's' : ''}` : 'All clear'}
-            sublabel={validationIssues.length > 0 ? 'Needs attention' : ''}
-          />
-        </div>
-        <div className="grid grid-cols-[40%_60%] gap-6">
-          <div className="space-y-4">
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h3 className="text-sm font-medium text-gray-900">Original invoice PDF</h3>
-                {pdfUrl && (
-                  <a
-                    href={pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-[#4F008C] hover:text-[#3D006B] flex items-center gap-1"
-                  >
-                    Open in new tab <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-              <div className="relative" style={{ height: 'calc(100vh - 300px)' }}>
-                {pdfUrl ? (
-                  <iframe src={pdfUrl} className="w-full h-full" title="Invoice PDF" />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    Loading PDF...
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="space-y-4">
-            {validationIssues.length > 0 && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1 space-y-2">
-                    <h4 className="text-sm font-medium text-red-900">Validation flag — auditor review required</h4>
-                    <ul className="text-sm text-red-700 space-y-1 list-disc list-inside">
-                      {validationIssues.map((issue, idx) => (
-                        <li key={idx}>{issue}</li>
-                      ))}
-                    </ul>
-                  </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <div>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl font-semibold text-gray-900">Invoice {invoice.InvoiceSerial}</h1>
+                  <StatusBadge status={invoice.Status} />
+                  {isEmbedded && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200">
+                      Action Center
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
+                  <span>{selectLocalizedField(invoice, 'CustomerName', 'CustomerNameAr', invoice.Locale)}</span>
+                  <span>•</span>
+                  <span>Account {invoice.AccountNumber}</span>
+                  <span>•</span>
+                  <span>Service {invoice.ServiceNumber}</span>
+                  <span>•</span>
+                  <span>{invoice.PlanName}</span>
+                  <span>•</span>
+                  <span>Processed by {invoice.AgentVersion}</span>
                 </div>
               </div>
-            )}
-            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-              <div className="border-b border-gray-200">
-                <div className="flex">
-                  {tabs.map(tab => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                        activeTab === tab.id
-                          ? 'border-[#4F008C] text-[#4F008C]'
-                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }`}
+            </div>
+          </div>
+          <div className="grid grid-cols-5 gap-4">
+            <KpiCard
+              label="Gross Total"
+              value={formatAmount(invoice.CurrentCharges, invoice.Locale, invoice.CurrencyCode)}
+              sublabel={`${invoice.CurrencyCode} • current bill incl. VAT`}
+            />
+            <KpiCard
+              label="Amount Due"
+              value={formatAmount(invoice.TotalAmountDue, invoice.Locale, invoice.CurrencyCode)}
+              sublabel={`Pay before ${formatDate(invoice.DueDate, invoice.Locale)}`}
+              variant="primary"
+            />
+            <KpiCard
+              label="Previous Balance"
+              value={formatAmount(invoice.PreviousBalance, invoice.Locale, invoice.CurrencyCode)}
+              sublabel="Carried from last bill"
+            />
+            <KpiCard
+              label="Billing Period"
+              value={`${formatDate(invoice.BillingPeriodFrom, invoice.Locale)} → ${formatDate(invoice.BillingPeriodTo, invoice.Locale)}`}
+              sublabel={`Issued ${formatDate(invoice.InvoiceDate, invoice.Locale)}`}
+            />
+            <KpiCard
+              label="Validation Summary"
+              value={validationIssues.length > 0 ? `${validationIssues.length} issue${validationIssues.length > 1 ? 's' : ''}` : 'All clear'}
+              sublabel={validationIssues.length > 0 ? 'Needs attention' : ''}
+            />
+          </div>
+          <div className="grid grid-cols-[40%_60%] gap-6">
+            <div className="space-y-4">
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                  <h3 className="text-sm font-medium text-gray-900">Original invoice PDF</h3>
+                  {pdfUrl && (
+                    <a
+                      href={pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#4F008C] hover:text-[#3D006B] flex items-center gap-1"
                     >
-                      {tab.label}
-                    </button>
-                  ))}
+                      Open in new tab <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+                <div className="relative" style={{ height: 'calc(100vh - 300px)' }}>
+                  {pdfUrl ? (
+                    <iframe src={pdfUrl} className="w-full h-full" title="Invoice PDF" />
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-gray-500">
+                      Loading PDF...
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="p-6">
-                <ActiveTabComponent
-                  invoice={invoice}
-                  tables={tables}
-                  rows={rows}
-                  callSections={callSections}
-                  callRecords={callRecords}
-                  taxLines={taxLines}
-                  taxSummary={taxSummary}
-                />
-              </div>
             </div>
-            <div className="flex items-center justify-end gap-3">
-              <Button variant="outline" size="lg" onClick={handleSaveDraft} disabled={isSaving}>
-                {isSaving ? 'Saving...' : 'Save draft'}
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="text-red-600 border-red-300 hover:bg-red-50"
-                onClick={() => setShowRejectionModal(true)}
-              >
-                Reject & reprocess
-              </Button>
-              <Button
-                size="lg"
-                className="bg-[#4F008C] hover:bg-[#3D006B]"
-                onClick={() => setShowApprovalModal(true)}
-              >
-                Approve & send
-              </Button>
+            <div className="space-y-4">
+              {validationIssues.length > 0 && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1 space-y-2">
+                      <h4 className="text-sm font-medium text-red-900">Validation flag — auditor review required</h4>
+                      <ul className="text-sm text-red-700 space-y-1 list-disc list-inside">
+                        {validationIssues.map((issue, idx) => (
+                          <li key={idx}>{issue}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="border-b border-gray-200">
+                  <div className="flex">
+                    {tabs.map(tab => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                          activeTab === tab.id
+                            ? 'border-[#4F008C] text-[#4F008C]'
+                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="p-6">
+                  <ActiveTabComponent
+                    invoice={invoice}
+                    tables={tables}
+                    rows={rows}
+                    callSections={callSections}
+                    callRecords={callRecords}
+                    taxLines={taxLines}
+                    taxSummary={taxSummary}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-3">
+                <Button variant="outline" size="lg" onClick={handleSaveDraft} disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save draft'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="text-red-600 border-red-300 hover:bg-red-50"
+                  onClick={() => setShowRejectionModal(true)}
+                >
+                  Reject & reprocess
+                </Button>
+                <Button
+                  size="lg"
+                  className="bg-[#4F008C] hover:bg-[#3D006B]"
+                  onClick={() => setShowApprovalModal(true)}
+                >
+                  Approve & send
+                </Button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      </div>
-    </div>
       <ApprovalModal
         invoice={invoice}
         isOpen={showApprovalModal}
