@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, AlertCircle } from 'lucide-react';
 import { useInvoiceDetail } from '../hooks/useInvoiceDetail';
 import { usePdfUrl } from '../hooks/usePdfUrl';
 import { useInvoiceDetailStore } from '../stores/invoiceStore';
+import { useEditingStore } from '../stores/editingStore';
+import { useAuth } from '../hooks/useAuth';
+import { Entities } from '@uipath/uipath-typescript/entities';
 import { KpiCard } from '../components/KpiCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { Toaster, toast } from '@/components/ui/sonner';
 import { formatAmount, formatDate, selectLocalizedField } from '../utils/locale';
 import { CustomerInfoTab } from '../components/tabs/CustomerInfoTab';
 import { MonthlyChargesTab } from '../components/tabs/MonthlyChargesTab';
@@ -17,11 +21,43 @@ import { TaxInvoiceTab } from '../components/tabs/TaxInvoiceTab';
 export function DetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { sdk } = useAuth();
   const { invoice, tables, rows, callSections, callRecords, taxLines, taxSummary, isLoading, error } =
     useInvoiceDetail(id || null);
   const pdfUrl = usePdfUrl(invoice?.PDFBucketName || null, invoice?.PDFFileName || null);
   const activeTab = useInvoiceDetailStore(s => s.activeTab);
   const setActiveTab = useInvoiceDetailStore(s => s.setActiveTab);
+  const editedRows = useEditingStore(s => s.editedRows);
+  const isSaving = useEditingStore(s => s.isSaving);
+  const setSaving = useEditingStore(s => s.setSaving);
+  const clearEdits = useEditingStore(s => s.clearEdits);
+  const handleSaveDraft = useCallback(async () => {
+    if (!sdk || !invoice) return;
+    const editedRowIds = Object.keys(editedRows);
+    if (editedRowIds.length === 0) {
+      toast.info('No changes to save');
+      return;
+    }
+    setSaving(true);
+    try {
+      const entities = new Entities(sdk);
+      const allEntities = await entities.getAll();
+      const rowEntity = allEntities.find(e => e.name === 'Telco_ExtractedRow');
+      if (!rowEntity) throw new Error('Telco_ExtractedRow entity not found');
+      const updates = editedRowIds.map(rowId => ({
+        Id: rowId,
+        ...editedRows[rowId],
+      }));
+      await rowEntity.updateRecords(updates);
+      clearEdits();
+      toast.success('Draft saved successfully');
+    } catch (err) {
+      console.error('Failed to save draft:', err);
+      toast.error('Failed to save draft: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setSaving(false);
+    }
+  }, [sdk, invoice, editedRows, setSaving, clearEdits]);
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -175,8 +211,8 @@ export function DetailPage() {
               </div>
             </div>
             <div className="flex items-center justify-end gap-3">
-              <Button variant="outline" size="lg">
-                Save draft
+              <Button variant="outline" size="lg" onClick={handleSaveDraft} disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save draft'}
               </Button>
               <Button variant="outline" size="lg" className="text-red-600 border-red-300 hover:bg-red-50">
                 Reject & reprocess
@@ -188,6 +224,7 @@ export function DetailPage() {
           </div>
         </div>
       </div>
+      <Toaster richColors closeButton />
     </div>
   );
 }
