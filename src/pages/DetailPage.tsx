@@ -181,7 +181,9 @@ export function DetailPage() {
   const validationIssues = invoice.ValidationFlags ? invoice.ValidationFlags.split(';').filter(Boolean) : [];
   return (
     <div className="min-h-screen bg-[#F8F9FB]">
-      <div className="max-w-screen-2xl mx-auto px-6 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="py-8 md:py-10 lg:py-12 space-y-6">
+        
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
@@ -335,6 +337,8 @@ export function DetailPage() {
           </div>
         </div>
       </div>
+      </div>
+    </div>
       <ApprovalModal
         invoice={invoice}
         isOpen={showApprovalModal}
