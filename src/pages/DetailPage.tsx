@@ -1,14 +1,17 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, AlertCircle } from 'lucide-react';
 import { useInvoiceDetail } from '../hooks/useInvoiceDetail';
 import { usePdfUrl } from '../hooks/usePdfUrl';
 import { useInvoiceDetailStore } from '../stores/invoiceStore';
 import { useEditingStore } from '../stores/editingStore';
+import { useActionCenterMode } from '../hooks/useActionCenterMode';
 import { useAuth } from '../hooks/useAuth';
 import { Entities } from '@uipath/uipath-typescript/entities';
 import { KpiCard } from '../components/KpiCard';
 import { StatusBadge } from '../components/StatusBadge';
+import { ApprovalModal } from '../components/ApprovalModal';
+import { RejectionModal } from '../components/RejectionModal';
 import { Button } from '@/components/ui/button';
 import { Toaster, toast } from '@/components/ui/sonner';
 import { formatAmount, formatDate, selectLocalizedField } from '../utils/locale';
@@ -22,6 +25,7 @@ export function DetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { sdk } = useAuth();
+  const { isEmbedded, taskId } = useActionCenterMode();
   const { invoice, tables, rows, callSections, callRecords, taxLines, taxSummary, isLoading, error } =
     useInvoiceDetail(id || null);
   const pdfUrl = usePdfUrl(invoice?.PDFBucketName || null, invoice?.PDFFileName || null);
@@ -31,6 +35,14 @@ export function DetailPage() {
   const isSaving = useEditingStore(s => s.isSaving);
   const setSaving = useEditingStore(s => s.setSaving);
   const clearEdits = useEditingStore(s => s.clearEdits);
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [showRejectionModal, setShowRejectionModal] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  useEffect(() => {
+    if (isEmbedded && id) {
+      console.log('Running in Action Center mode', { taskId, invoiceId: id });
+    }
+  }, [isEmbedded, taskId, id]);
   const handleSaveDraft = useCallback(async () => {
     if (!sdk || !invoice) return;
     const editedRowIds = Object.keys(editedRows);
@@ -58,6 +70,91 @@ export function DetailPage() {
       setSaving(false);
     }
   }, [sdk, invoice, editedRows, setSaving, clearEdits]);
+  const handleApprove = useCallback(async () => {
+    if (!sdk || !invoice) return;
+    setIsProcessing(true);
+    try {
+      const entities = new Entities(sdk);
+      const allEntities = await entities.getAll();
+      const invoiceEntity = allEntities.find(e => e.name === 'Telco_Invoice');
+      if (!invoiceEntity) throw new Error('Telco_Invoice entity not found');
+      await invoiceEntity.updateRecords([{
+        Id: invoice.id,
+        Status: 'Approved',
+        ReviewedBy: 'current-user',
+        ReviewedAt: new Date().toISOString(),
+      }]);
+      const auditEntity = allEntities.find(e => e.name === 'Telco_AuditEvent');
+      if (auditEntity) {
+        await auditEntity.insertRecords([{
+          InvoiceID: invoice.id,
+          UserID: 'current-user',
+          Timestamp: new Date().toISOString(),
+          Action: 'Approved',
+          FieldPath: null,
+          OldValue: null,
+          NewValue: null,
+        }]);
+      }
+      toast.success('Invoice approved successfully', {
+        description: 'Confirmation email sent to customer',
+      });
+      setShowApprovalModal(false);
+      if (isEmbedded && taskId) {
+        console.log('Completing Action Center task:', taskId);
+        toast.info('Task completed in Action Center');
+      }
+      setTimeout(() => navigate('/'), 1500);
+    } catch (err) {
+      console.error('Failed to approve invoice:', err);
+      toast.error('Failed to approve invoice: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [sdk, invoice, isEmbedded, taskId, navigate]);
+  const handleReject = useCallback(async (reasons: string) => {
+    if (!sdk || !invoice) return;
+    setIsProcessing(true);
+    try {
+      const entities = new Entities(sdk);
+      const allEntities = await entities.getAll();
+      const invoiceEntity = allEntities.find(e => e.name === 'Telco_Invoice');
+      if (!invoiceEntity) throw new Error('Telco_Invoice entity not found');
+      await invoiceEntity.updateRecords([{
+        Id: invoice.id,
+        Status: 'Rejected',
+        ReviewedBy: 'current-user',
+        ReviewedAt: new Date().toISOString(),
+        RejectionReasons: reasons,
+      }]);
+      const auditEntity = allEntities.find(e => e.name === 'Telco_AuditEvent');
+      if (auditEntity) {
+        await auditEntity.insertRecords([{
+          InvoiceID: invoice.id,
+          UserID: 'current-user',
+          Timestamp: new Date().toISOString(),
+          Action: 'Rejected',
+          FieldPath: null,
+          OldValue: null,
+          NewValue: reasons,
+        }]);
+      }
+      toast.success('Invoice rejected', {
+        description: 'Customer notified with rejection reasons',
+      });
+      setShowRejectionModal(false);
+      if (isEmbedded && taskId) {
+        console.log('Completing Action Center task:', taskId);
+        toast.info('Task completed in Action Center');
+      }
+      setTimeout(() => navigate('/'), 1500);
+    } catch (err) {
+      console.error('Failed to reject invoice:', err);
+      toast.error('Failed to reject invoice: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [sdk, invoice, isEmbedded, taskId, navigate]);
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -94,6 +191,11 @@ export function DetailPage() {
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl font-semibold text-gray-900">Invoice {invoice.InvoiceSerial}</h1>
                 <StatusBadge status={invoice.Status} />
+                {isEmbedded && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 border border-blue-200">
+                    Action Center
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-4 mt-1 text-sm text-gray-500">
                 <span>{selectLocalizedField(invoice, 'CustomerName', 'CustomerNameAr', invoice.Locale)}</span>
@@ -214,16 +316,39 @@ export function DetailPage() {
               <Button variant="outline" size="lg" onClick={handleSaveDraft} disabled={isSaving}>
                 {isSaving ? 'Saving...' : 'Save draft'}
               </Button>
-              <Button variant="outline" size="lg" className="text-red-600 border-red-300 hover:bg-red-50">
+              <Button
+                variant="outline"
+                size="lg"
+                className="text-red-600 border-red-300 hover:bg-red-50"
+                onClick={() => setShowRejectionModal(true)}
+              >
                 Reject & reprocess
               </Button>
-              <Button size="lg" className="bg-[#4F008C] hover:bg-[#3D006B]">
+              <Button
+                size="lg"
+                className="bg-[#4F008C] hover:bg-[#3D006B]"
+                onClick={() => setShowApprovalModal(true)}
+              >
                 Approve & send
               </Button>
             </div>
           </div>
         </div>
       </div>
+      <ApprovalModal
+        invoice={invoice}
+        isOpen={showApprovalModal}
+        onClose={() => setShowApprovalModal(false)}
+        onConfirm={handleApprove}
+        isProcessing={isProcessing}
+      />
+      <RejectionModal
+        invoice={invoice}
+        isOpen={showRejectionModal}
+        onClose={() => setShowRejectionModal(false)}
+        onConfirm={handleReject}
+        isProcessing={isProcessing}
+      />
       <Toaster richColors closeButton />
     </div>
   );

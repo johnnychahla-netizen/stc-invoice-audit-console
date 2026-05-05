@@ -9,6 +9,7 @@ import { AuthProvider } from '@/hooks/useAuth';
 import '@/index.css'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { DetailPage } from '@/pages/DetailPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
           <Routes>
             <Route path="/" element={<OverviewPage />} />
             <Route path="/invoice/:id" element={<DetailPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
