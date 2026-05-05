@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, Settings } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useInvoiceList } from '../hooks/useInvoiceList';
 import { useInvoiceListStore } from '../stores/invoiceStore';
 import { KpiCard } from '../components/KpiCard';
@@ -8,7 +7,6 @@ import { InvoiceTable } from '../components/InvoiceTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 export function OverviewPage() {
-  const navigate = useNavigate();
   useInvoiceList();
   const invoices = useInvoiceListStore(s => s.invoices);
   const isLoading = useInvoiceListStore(s => s.isLoading);
@@ -63,26 +61,15 @@ export function OverviewPage() {
             <h1 className="text-2xl font-semibold text-gray-900">Invoices</h1>
             <p className="text-sm text-gray-500 mt-1">Review and approve extracted invoice data</p>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="relative w-96">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                type="text"
-                placeholder="Search invoices, accounts, or customers..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/settings')}
-              className="text-gray-500 hover:text-gray-700"
-              title="Settings"
-            >
-              <Settings className="w-5 h-5" />
-            </Button>
+          <div className="relative w-96">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              type="text"
+              placeholder="Search invoices, accounts, or customers..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
           </div>
         </div>
         <div className="grid grid-cols-4 gap-4">
